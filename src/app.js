@@ -259,6 +259,8 @@ export function createApp() {
   app.get('/api/admin/stats', auth('admin'), async (req, res) =>
     res.json(await Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }])));
 
+  app.use((req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));
+
   app.use((err, req, res, next) => {
     const status = err instanceof z.ZodError ? 400 : err.code === 11000 ? 409 : err.status ?? 500;
     if (status === 500) console.error(err);
