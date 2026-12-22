@@ -214,7 +214,8 @@ export function createApp() {
 
   app.get('/api/orders/:id', auth(), async (req, res) => {
     const o = await viewable(req.params.id, req.user);
-    res.json({ id: o._id, ...o });
+    const { idemKey, bodyHash, __v, ...pub } = o;
+    res.json({ id: o._id, ...pub });
   });
 
   app.get('/api/orders/:id/track', auth(), async (req, res) => {

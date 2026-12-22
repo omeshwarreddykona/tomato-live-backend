@@ -37,7 +37,9 @@ export async function dispatch(orderId) {
   await Order.updateOne(open, { dispatchAt: new Date(Date.now() + 3_000) });
 
   // Surge: many orders waiting, so search wider and share trips
-  const surge = await Order.countDocuments({ status: 'READY', riderId: null }) > Number(process.env.SURGE_AT || 20);
+  const limit = Number(process.env.SURGE_AT || 20);
+  // Count at most limit+1 index entries, so the cost stays constant under a backlog
+  const surge = await Order.countDocuments({ status: 'READY', riderId: null }).limit(limit + 1) > limit;
   const near = await redis.geosearch('riders:geo', 'FROMLONLAT', ...order.pickup,
     'BYRADIUS', surge ? 8 : 5, 'km', 'ASC', 'COUNT', 50);
   if (!near.length) return;
@@ -53,7 +55,11 @@ export async function dispatch(orderId) {
     fresh.sort((a, b) => mates.has(b) - mates.has(a));
   }
 
-  for (const riderId of fresh) {
+  // One query drops full riders, instead of one failed transaction per full rider
+  const free = new Set((await Rider.find({ _id: { $in: fresh }, $expr: { $lt: ['$load', '$capacity'] } })
+    .select('_id').lean()).map(r => String(r._id)));
+
+  for (const riderId of fresh.filter(r => free.has(r))) {
     try {
       const offer = await tx(async session => {
         const rider = await Rider.findOneAndUpdate(
@@ -65,7 +71,7 @@ export async function dispatch(orderId) {
         const [o] = await Offer.create([{ orderId, riderId, expiresAt: new Date(Date.now() + 30_000) }], { session });
         return o;
       });
-      if (offer) if (offer) return void await queue.add('expire', { offerId: String(offer._id) }, { delay: 30_000 });
+      if (offer) return void await queue.add('expire', { offerId: String(offer._id) }, { delay: 30_000 });
     } catch (e) {
       if (e.code === 11000 || e.message === 'ORDER_CHANGED') return; // another worker won
       throw e;
@@ -91,5 +97,8 @@ export async function startWorker() {
     if (job.name === 'expire') return void await release({ _id: job.data.offerId, expiresAt: { $lte: new Date(Date.now() + 500) } }, 'EXPIRED');
     return dispatch(job.data.orderId);
   }, { connection: redis, concurrency: 20 }).on('failed', (j, e) => console.error(j?.name, e.message));
-  await queue.upsertJobScheduler('sweep', { every: 2000 }, { name: 'sweep' });
+  const schedule = () => queue.upsertJobScheduler('sweep', { every: 2000 }, { name: 'sweep' });
+  await schedule();
+  // An in-memory Redis can restart empty, so recreate the sweep after every reconnect
+  redis.on('ready', () => schedule().catch(e => console.error('sweep', e.message)));
 }
