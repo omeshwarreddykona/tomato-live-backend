@@ -44,6 +44,7 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use(helmet(), cors());
   app.use('/docs', swagger.serve, swagger.setup(spec));
+  app.get('/', (req, res) => res.redirect('/docs/'));
 
   app.post('/api/payments/webhook', express.raw({ type: '*/*' }), async (req, res) => {
     if (!Buffer.isBuffer(req.body) || !verifyWebhook(req.body.toString(), req.get('x-signature'), process.env.WEBHOOK_SECRET))
