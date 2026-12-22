@@ -4,7 +4,7 @@
 
 <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=22&duration=2800&pause=900&color=FF4B2B&center=true&vCenter=true&width=700&lines=Order+dispatch+%2B+live+tracking+backend;One+order%2C+one+rider;Capacity-safe+under+parallel+dispatch;Live+rider+location+with+ETA" alt="Highlights"/>
 
-### 🌐 [Live API](https://tomato-live-backend-0jig.onrender.com) · 📘 [Swagger Docs](https://tomato-live-backend-0jig.onrender.com/docs/) · 📄 [OpenAPI Spec](openapi.json)
+### 🌐 [Live API] (https://tomato-live-backend-0jig.onrender.com) · 📘 [Swagger Docs] (https://tomato-live-backend-0jig.onrender.com/docs/) · 📄 [OpenAPI Spec](openapi.json)
 
 ![Node.js](https://img.shields.io/badge/Node.js-20.19+-339933?logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-000000?logo=express)
